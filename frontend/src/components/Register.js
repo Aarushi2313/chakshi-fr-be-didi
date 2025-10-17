@@ -124,39 +124,38 @@ const Register = () => {
     }
 
     try {
-      // 1. Sign up with Supabase
-      const { data, error: supabaseError } = await supabase.auth.signUp({
-        email: formData.email,
-        password: formData.password,
-        options: {
-          data: {
-            full_name: formData.name,
-            role: formData.role, // Store role in Supabase user metadata
+      // Skip Supabase if not configured
+      let supabaseToken = null;
+      
+      if (supabase) {
+        // 1. Sign up with Supabase
+        const { data, error: supabaseError } = await supabase.auth.signUp({
+          email: formData.email,
+          password: formData.password,
+          options: {
+            data: {
+              full_name: formData.name,
+              role: formData.role, // Store role in Supabase user metadata
+            },
           },
-        },
-      });
+        });
 
-      if (supabaseError) {
-        throw new Error(supabaseError.message);
+        if (supabaseError) {
+          throw new Error(supabaseError.message);
+        }
+
+        // Supabase signUp might not immediately return a session if email confirmation is required.
+        if (!data || !data.session || !data.session.access_token) {
+          throw new Error('Supabase registration successful, but no active session. Please check your email for verification.');
+        }
+
+        supabaseToken = data.session.access_token;
       }
 
-      // Supabase signUp might not immediately return a session if email confirmation is required.
-      // For simplicity, we'll assume a session is immediately available or handle the confirmation flow.
-      // If email confirmation is enabled, the user will need to verify their email before logging in.
-      // For this task, we'll proceed as if the session is available.
-      if (!data || !data.session || !data.session.access_token) {
-        // If no session, it might mean email confirmation is pending.
-        // We can still proceed to call our backend if the user object is returned,
-        // but the token might not be valid for authenticated calls yet.
-        // For now, we'll assume a session is needed for immediate login.
-        throw new Error('Supabase registration successful, but no active session. Please check your email for verification.');
-      }
-
-      const supabaseToken = data.session.access_token;
-
-      // 2. Send Supabase JWT to our backend for local user creation/update
-      // The backend /auth/login endpoint handles both login and initial registration in our local DB
-      const backendResponse = await backendLoginUser(supabaseToken);
+      // 2. Send Supabase JWT to our backend (or credentials if no Supabase)
+      const backendResponse = supabaseToken 
+        ? await backendLoginUser(supabaseToken)
+        : await backendLoginUser({ email: formData.email, password: formData.password, name: formData.name, role: formData.role });
 
       if (!backendResponse.success) {
         throw new Error(backendResponse.message || 'Backend registration/login failed.');
@@ -170,7 +169,7 @@ const Register = () => {
       }
       
       // Store user data in context and localStorage
-      login({ ...userProfile, token: supabaseToken });
+      login({ ...userProfile, token: supabaseToken || 'dummy-token' });
       
       // Get the selected role's route
       const selectedRole = roles.find(role => role.id === formData.role);

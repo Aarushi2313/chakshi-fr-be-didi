@@ -1,25 +1,25 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 // ========================================
-// FRONTEND (VITE) CLIENT
+// BACKEND SUPABASE CLIENT (NODE.JS ONLY)
 // ========================================
-const supabaseUrlFrontend = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+// This file is for BACKEND use only - uses Node.js process.env
+// For FRONTEND, use separate config in frontend/src/lib/supabaseClient.js
 
+const supabaseUrl = process.env.SUPABASE_URL || '';
+const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || '';
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+
+// Public client (uses anon key - limited access)
 export const supabaseClient: SupabaseClient | null =
-  supabaseUrlFrontend && supabaseAnonKey
-    ? createClient(supabaseUrlFrontend, supabaseAnonKey)
+  supabaseUrl && supabaseAnonKey
+    ? createClient(supabaseUrl, supabaseAnonKey)
     : null;
 
-// ========================================
-// BACKEND (NODE) ADMIN CLIENT
-// ========================================
-const supabaseUrlBackend = process.env.SUPABASE_URL;
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
+// Admin client (uses service role key - full database access)
 export const supabaseAdmin: SupabaseClient | null =
-  supabaseUrlBackend && supabaseServiceRoleKey
-    ? createClient(supabaseUrlBackend, supabaseServiceRoleKey, {
+  supabaseUrl && supabaseServiceRoleKey
+    ? createClient(supabaseUrl, supabaseServiceRoleKey, {
         auth: {
           autoRefreshToken: false,
           persistSession: false,

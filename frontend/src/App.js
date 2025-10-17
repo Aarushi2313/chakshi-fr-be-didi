@@ -17,7 +17,7 @@ import Pricing from "./components/Pricing";
 import Testimonials from "./components/Testimonials";
 // Footer removed per request
 import Login from "./components/Login";
-import Register from "./components/Register";
+// import Register from "./components/Register";
 import SearchResults from "./components/SearchResults";
 import Dashboard from "./components/Dashboard";
 import AnalyticsDashboard from "./AdvocatePages/Analytics";
@@ -223,13 +223,13 @@ function AppContent() {
             </div>
           </div>
         } />
-        <Route path="/register" element={
+        {/* <Route path="/register" element={
           <div className="flex flex-col min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 zoom-in">
             <div className="flex-grow">
               <Register />
             </div>
           </div>
-        } />
+        } /> */}
         
         {/* Protected Routes */}
         <Route path="/dashboard" element={

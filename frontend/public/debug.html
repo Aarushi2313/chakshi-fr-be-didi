@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chakshi Debug</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #eee;
+        }
+        .status { padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #16213e; border-left: 4px solid #0f3460; }
+        .error { background: #2d1b1b; border-left: 4px solid #c41e3a; }
+        h1 { color: #00adb5; }
+        button { 
+            background: #00adb5; 
+            color: white; 
+            padding: 10px 20px; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #007a84; }
+        .log { 
+            background: #0a0a0a; 
+            padding: 15px; 
+            border-radius: 5px; 
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Chakshi Debug Page</h1>
+    
+    <div class="status success">
+        <h3>✅ Backend Status</h3>
+        <p id="backend-status">Checking...</p>
+        <button onclick="checkBackend()">Test Backend</button>
+    </div>
+
+    <div class="status success">
+        <h3>✅ Frontend Status</h3>
+        <p id="frontend-status">You are seeing this page!</p>
+        <button onclick="location.href='http://localhost:3000'">Go to React App</button>
+    </div>
+
+    <div class="status success">
+        <h3>📋 Console Logs</h3>
+        <div class="log" id="console-log"></div>
+        <button onclick="clearLogs()">Clear Logs</button>
+    </div>
+
+    <script>
+        const logDiv = document.getElementById('console-log');
+        
+        function addLog(message, type = 'info') {
+            const color = type === 'error' ? '#ff6b6b' : type === 'success' ? '#51cf66' : '#74c0fc';
+            logDiv.innerHTML += `<div style="color: ${color}; margin: 5px 0;">[${new Date().toLocaleTimeString()}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function clearLogs() {
+            logDiv.innerHTML = '';
+        }
+
+        async function checkBackend() {
+            addLog('🔄 Testing backend connection...', 'info');
+            try {
+                const response = await fetch('http://localhost:5000/health');
+                const data = await response.json();
+                document.getElementById('backend-status').textContent = `✅ Backend is running! Status: ${response.status}`;
+                addLog(`✅ Backend responding: ${JSON.stringify(data)}`, 'success');
+            } catch (error) {
+                document.getElementById('backend-status').textContent = `❌ Backend Error: ${error.message}`;
+                addLog(`❌ Backend error: ${error.message}`, 'error');
+            }
+        }
+
+        // Auto-check on load
+        window.addEventListener('load', () => {
+            addLog('🚀 Debug page loaded', 'success');
+            checkBackend();
+        });
+
+        // Capture console errors
+        window.onerror = function(msg, url, lineNo, columnNo, error) {
+            addLog(`❌ Error: ${msg} at line ${lineNo}`, 'error');
+            return false;
+        };
+    </script>
+</body>
+</html>

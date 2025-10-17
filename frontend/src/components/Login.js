@@ -117,24 +117,31 @@ const Login = () => {
     }
 
     try {
-      // 1. Sign in with Supabase
-      const { data, error: supabaseError } = await supabase.auth.signInWithPassword({
-        email: formData.email,
-        password: formData.password,
-      });
+      // Skip Supabase if not configured
+      let supabaseToken = null;
+      
+      if (supabase) {
+        // 1. Sign in with Supabase
+        const { data, error: supabaseError } = await supabase.auth.signInWithPassword({
+          email: formData.email,
+          password: formData.password,
+        });
 
-      if (supabaseError) {
-        throw new Error(supabaseError.message);
+        if (supabaseError) {
+          throw new Error(supabaseError.message);
+        }
+
+        if (!data || !data.session || !data.session.access_token) {
+          throw new Error('Supabase login failed: No session or token received.');
+        }
+
+        supabaseToken = data.session.access_token;
       }
 
-      if (!data || !data.session || !data.session.access_token) {
-        throw new Error('Supabase login failed: No session or token received.');
-      }
-
-      const supabaseToken = data.session.access_token;
-
-      // 2. Send Supabase JWT to our backend for local user creation/update
-      const backendResponse = await backendLoginUser(supabaseToken);
+      // 2. Send Supabase JWT to our backend for local user creation/update (or just credentials if no Supabase)
+      const backendResponse = supabaseToken 
+        ? await backendLoginUser(supabaseToken)
+        : await backendLoginUser({ email: formData.email, password: formData.password });
 
       if (!backendResponse.success) {
         throw new Error(backendResponse.message || 'Backend login failed.');
